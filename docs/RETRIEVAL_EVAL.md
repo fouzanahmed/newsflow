@@ -6,8 +6,11 @@ query → expected-document pairs run against the actual `NewsRetriever`, with
 the results it produced, so retrieval quality is demonstrated rather than
 just asserted.
 
-Corpus: `rag/data/sample_news.json`, 6 synthetic articles (`n1`–`n6`), TF-IDF
-+ cosine similarity, no embeddings (see `rag/retriever.py` docstring for why).
+Corpus: `rag/data/sample_news.json`, TF-IDF + cosine similarity, no
+embeddings (see `rag/retriever.py` docstring for why). The results below were
+measured when the corpus held 6 synthetic articles (`n1`–`n6`). It now holds
+20 (`n1`–`n20`), so the exact scores here are historical; re-run the script
+below to get current numbers.
 
 ## Method
 
@@ -86,6 +89,26 @@ score low enough (0.106) that a caller filtering on a similarity threshold
 `retrieve()` only filters `score > 0`, so a caller not applying a stricter
 threshold would get a spurious result.
 
+(Since then the corpus has gained `n15`, *Startups versus big tech: where
+small AI companies still win*, which really is about this query, so it now
+returns a strong, correct match. The failure mode still applies to any query
+with no relevant document in the corpus.)
+
+## Minimum-score threshold
+
+`retrieve()` now takes an optional `min_score` so callers can apply that
+stricter cutoff themselves:
+
+```python
+retriever.retrieve(query, k=3)                 # default min_score=0.0: same as before (score > 0)
+retriever.retrieve(query, k=3, min_score=0.15) # also drop weak matches below 0.15
+```
+
+The top `k` documents are picked first and then filtered, so a high
+threshold can return fewer than `k` results, or none. Pick the threshold from
+your own corpus: the ~0.15–0.2 range above came from the original 6-article
+sample. `k < 1` and negative or NaN `min_score` raise `ValueError`.
+
 ## Takeaways
 
 - On direct-vocabulary queries — the common case for a small news corpus
@@ -95,9 +118,8 @@ threshold would get a spurious result.
   correct, but with visibly lower confidence scores), though this depends on
   incidental word overlap and isn't guaranteed for arbitrary phrasing.
 - It has no principled way to say "no relevant document exists" beyond a
-  raw `score > 0` cutoff; a caller wanting stricter precision should apply a
-  minimum-score threshold (e.g. discard results below ~0.15-0.2) rather than
-  trusting any nonzero score.
+  raw `score > 0` cutoff; a caller wanting stricter precision should pass
+  `min_score` (e.g. `min_score=0.15`) rather than trusting any nonzero score.
 - This is consistent with the retriever's own design intent (see
   `rag/retriever.py` docstring): it's meant as a genuine, local, deterministic
   retrieval baseline, not a semantic/embeddings-quality replacement.
