@@ -44,7 +44,7 @@ curl -X POST http://127.0.0.1:8000/bulletin -H "Content-Type: application/json" 
 
 ## API
 
-The FastAPI app (`agent/app.py`) has two endpoints.
+The FastAPI app (`agent/app.py`) has three endpoints.
 
 ### `GET /health`
 
@@ -52,6 +52,20 @@ Liveness check. Always returns:
 
 ```json
 {"ok": true}
+```
+
+### `GET /articles`
+
+Read-only list of every document in the local corpus (`rag/data/sample_news.json`), which is what the fallback path retrieves from. Use it to see which topics `POST /bulletin` can answer without an API key. Only `id` and `title` are returned, in corpus order:
+
+```json
+{
+  "articles": [
+    {"id": "n1", "title": "Anthropic releases Claude Agent SDK for building autonomous coding agents"},
+    {"id": "n2", "title": "LangGraph adds native support for durable, resumable agent state"},
+    {"id": "...", "title": "..."}
+  ]
+}
 ```
 
 ### `POST /bulletin`
