@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from agent.app import TOPIC_MAX_LENGTH, app
 from agent.bulletin_agent import generate_bulletin
+from rag.retriever import NewsRetriever
 
 client = TestClient(app)
 
@@ -19,6 +20,19 @@ def test_health_endpoint():
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json() == {"ok": True}
+
+
+def test_articles_endpoint_lists_corpus_ids_and_titles():
+    resp = client.get("/articles")
+    assert resp.status_code == 200
+    articles = resp.json()["articles"]
+    expected = [
+        {"id": doc["id"], "title": doc["title"]} for doc in NewsRetriever().documents
+    ]
+    assert articles == expected
+    assert len(articles) > 0
+    # Only id and title are exposed, not the full article text.
+    assert all(set(a) == {"id", "title"} for a in articles)
 
 
 def test_bulletin_endpoint_fallback_path(monkeypatch):

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
 
-from agent.bulletin_agent import generate_bulletin
+from agent.bulletin_agent import _retriever, generate_bulletin
 
 app = FastAPI(title="NewsFlow Bulletin Agent")
 
@@ -24,6 +24,17 @@ class BulletinRequest(BaseModel):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/articles")
+def articles():
+    # Lists the corpus the fallback path retrieves from (the same
+    # NewsRetriever instance), so callers can see which topics it covers.
+    return {
+        "articles": [
+            {"id": doc["id"], "title": doc["title"]} for doc in _retriever.documents
+        ]
+    }
 
 
 @app.post("/bulletin")
