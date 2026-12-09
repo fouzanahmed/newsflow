@@ -8,8 +8,7 @@ from rag.retriever import NewsRetriever
 client = TestClient(app)
 
 
-def test_generate_bulletin_fallback_path_no_api_key(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+def test_generate_bulletin_fallback_path_no_api_key():
     result = generate_bulletin("LangGraph durable agent state")
     assert result["source"] == "fallback_retrieval"
     assert result["topic"] == "LangGraph durable agent state"
@@ -35,8 +34,7 @@ def test_articles_endpoint_lists_corpus_ids_and_titles():
     assert all(set(a) == {"id", "title"} for a in articles)
 
 
-def test_bulletin_endpoint_fallback_path(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+def test_bulletin_endpoint_fallback_path():
     resp = client.post("/bulletin", json={"topic": "MCP adoption"})
     assert resp.status_code == 200
     body = resp.json()
@@ -60,14 +58,12 @@ def test_bulletin_rejects_invalid_topic(payload):
     assert any(err["loc"][-1] == "topic" for err in errors)
 
 
-def test_bulletin_accepts_topic_at_max_length(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+def test_bulletin_accepts_topic_at_max_length():
     resp = client.post("/bulletin", json={"topic": "x" * TOPIC_MAX_LENGTH})
     assert resp.status_code == 200
 
 
-def test_bulletin_strips_padded_topic(monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+def test_bulletin_strips_padded_topic():
     resp = client.post("/bulletin", json={"topic": "  MCP  "})
     assert resp.status_code == 200
     assert resp.json()["topic"] == "MCP"
