@@ -21,12 +21,17 @@ from rag.retriever import NewsRetriever
 _retriever = NewsRetriever()
 
 
+def _headline(topic: str) -> str:
+    """Single source of the bulletin headline, shared by both response paths."""
+    return f"AI & Agentic AI Developer Bulletin: {topic}"
+
+
 def _fallback_bulletin(topic: str) -> dict:
     snippets = _retriever.retrieve(topic, k=3)
     return {
         "topic": topic,
         "source": "fallback_retrieval",
-        "headline": f"AI & Agentic AI Developer Bulletin: {topic}",
+        "headline": _headline(topic),
         "items": [{"title": s["title"], "summary": s["text"]} for s in snippets],
     }
 
@@ -58,7 +63,7 @@ def generate_bulletin_live(topic: str) -> dict:
     return {
         "topic": topic,
         "source": "langchain_agent_claude",
-        "headline": f"AI & Agentic AI Developer Bulletin: {topic}",
+        "headline": _headline(topic),
         "bulletin_text": result["output"],
     }
 
