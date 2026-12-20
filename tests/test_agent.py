@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent.app import TOPIC_MAX_LENGTH, app
-from agent.bulletin_agent import generate_bulletin
+from agent.bulletin_agent import _fallback_bulletin, generate_bulletin
 from rag.retriever import NewsRetriever
 
 client = TestClient(app)
@@ -14,6 +14,12 @@ def test_generate_bulletin_fallback_path_no_api_key(monkeypatch):
     assert result["source"] == "fallback_retrieval"
     assert result["topic"] == "LangGraph durable agent state"
     assert len(result["items"]) > 0
+
+
+def test_fallback_bulletin_response_shape():
+    result = _fallback_bulletin("MCP adoption")
+    assert set(result) == {"topic", "source", "headline", "items"}
+    assert result["headline"] == "AI & Agentic AI Developer Bulletin: MCP adoption"
 
 
 def test_health_endpoint():
