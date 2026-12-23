@@ -26,7 +26,9 @@ An AI news bulletin system combining a scheduled n8n workflow with a Python agen
 
 The retrieval layer (`rag/retriever.py`) is a local TF-IDF retriever over a small sample news corpus (`rag/data/sample_news.json` — synthetic sample data for local development/testing, not scraped or live content). It's deliberately not an embeddings-based vector store (FAISS/Chroma): that would require either an embeddings API key or a heavy local model just to run tests. The retrieval interface (`retrieve(query, k)`) is the same shape either way, so swapping in a real vector store later is a contained change.
 
-The live agent path (`generate_bulletin_live`) builds a genuine LangChain tool-calling agent (`create_tool_calling_agent` + `AgentExecutor`) with a `search_recent_news` tool backed by the retriever, and a Claude model via `langchain-anthropic`. **This path requires your own `ANTHROPIC_API_KEY`** and has not been exercised against a live API in this repo's own development — the tests and CI only exercise the fallback path, which needs no API key and is fully deterministic.
+The live agent path (`generate_bulletin_live`) builds a genuine LangChain tool-calling agent (`create_tool_calling_agent` + `AgentExecutor`) with a `search_recent_news` tool backed by the retriever, and a Claude model via `langchain-anthropic`. **This path requires your own `ANTHROPIC_API_KEY`** and has not been exercised against a live API in this repo's own development — the tests and CI never call an LLM: they exercise the fallback path, which needs no API key and is fully deterministic, plus the live path's model selection with a stubbed `ChatAnthropic`.
+
+The live path uses `claude-sonnet-5` by default. Set the `ANTHROPIC_MODEL` environment variable to use a different Claude model.
 
 ## Setup
 
@@ -140,7 +142,7 @@ ruff check .
 pytest
 ```
 
-Tests exercise the fallback (no-API-key) path only, by design — they're deterministic and don't depend on external services.
+Tests need no API key, by design: they cover the fallback path, and check the live path's model selection with a stubbed `ChatAnthropic`. They're deterministic and don't depend on external services.
 
 ## The n8n workflow
 
