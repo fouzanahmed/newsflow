@@ -18,6 +18,8 @@ import os
 
 from rag.retriever import NewsRetriever
 
+DEFAULT_MODEL = "claude-sonnet-5"
+
 _retriever = NewsRetriever()
 
 
@@ -45,7 +47,10 @@ def generate_bulletin_live(topic: str) -> dict:
 
     from agent.tools import get_langchain_tool
 
-    llm = ChatAnthropic(model="claude-sonnet-5", temperature=0)
+    # `or` rather than a getenv default, so an empty ANTHROPIC_MODEL= also
+    # means "use the default".
+    model = os.getenv("ANTHROPIC_MODEL") or DEFAULT_MODEL
+    llm = ChatAnthropic(model=model, temperature=0)
     tools = [get_langchain_tool()]
     prompt = ChatPromptTemplate.from_messages([
         ("system", (

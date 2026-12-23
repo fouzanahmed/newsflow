@@ -2,7 +2,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent.app import TOPIC_MAX_LENGTH, app
-from agent.bulletin_agent import _fallback_bulletin, generate_bulletin
+from agent.bulletin_agent import (
+    _fallback_bulletin,
+    generate_bulletin,
+    generate_bulletin_live,
+)
 from rag.retriever import NewsRetriever
 
 client = TestClient(app)
@@ -20,6 +24,36 @@ def test_fallback_bulletin_response_shape():
     result = _fallback_bulletin("MCP adoption")
     assert set(result) == {"topic", "source", "headline", "items"}
     assert result["headline"] == "AI & Agentic AI Developer Bulletin: MCP adoption"
+
+
+@pytest.mark.parametrize(
+    ("env_value", "expected_model"),
+    [
+        pytest.param(None, "claude-sonnet-5", id="unset-uses-default"),
+        pytest.param("", "claude-sonnet-5", id="empty-uses-default"),
+        pytest.param("my-custom-model", "my-custom-model", id="env-override"),
+    ],
+)
+def test_live_agent_model_from_env(monkeypatch, env_value, expected_model):
+    class StopAfterConstruction(Exception):
+        pass
+
+    captured = {}
+
+    def fake_chat_anthropic(**kwargs):
+        captured.update(kwargs)
+        # Stop here: the rest of the live path would need a real model.
+        raise StopAfterConstruction
+
+    monkeypatch.setattr("langchain_anthropic.ChatAnthropic", fake_chat_anthropic)
+    if env_value is None:
+        monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
+    else:
+        monkeypatch.setenv("ANTHROPIC_MODEL", env_value)
+
+    with pytest.raises(StopAfterConstruction):
+        generate_bulletin_live("MCP adoption")
+    assert captured["model"] == expected_model
 
 
 def test_health_endpoint():
