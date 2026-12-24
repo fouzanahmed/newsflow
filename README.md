@@ -135,6 +135,22 @@ The response's `source` field shows which path produced the bulletin.
 }
 ```
 
+### Request IDs and logging
+
+Responses carry an `X-Request-ID` header. An incoming `X-Request-ID` is reused if it is 1 to 64 characters from `A-Z a-z 0-9 . _ -`; anything else is replaced with a new UUID, so clients can't inject text into the logs. The exception is a 500 from an unhandled error: it is logged with its ID, but the response has no header.
+
+Each request is logged at `INFO` on the `agent.app` logger:
+
+```
+request_id=trace-1 method=POST path=/bulletin status=200 duration_ms=4.2
+```
+
+The query string and body, including the topic, are left out of this line. Uvicorn doesn't configure application loggers, so these lines are hidden by default. To see them, turn on `INFO` logging when starting the server:
+
+```bash
+python -c "import logging, uvicorn; logging.basicConfig(level=logging.INFO); uvicorn.run('agent.app:app')"
+```
+
 ## Tests
 
 ```bash
