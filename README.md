@@ -157,3 +157,11 @@ Import `n8n/ai_news_workflow.json` into an n8n instance to run the scheduled bul
    - **Send to WhatsApp Business** (`httpRequest` node): POSTs a `messaging_product: whatsapp` text message using HTTP header auth.
 
 The chat ID, Slack channel and WhatsApp phone number in the JSON are placeholders (`your-telegram-chat-id`, `your-slack-channel`, `your-phone-number`). Replace them, and attach your own Gemini, Telegram, Slack and WhatsApp credentials in n8n, before you activate the workflow.
+
+### Known limitations
+
+**The workflow's bulletins are model-generated and unverified.** No news source is connected to the workflow. The "Generate AI News" prompt gives Gemini only the date, a format and a list of topics and voices to cover, then asks for updates that are "plausible" for that day with "realistic timestamps". Headlines, timestamps and source names in the delivered messages can therefore be invented, so don't treat them as reported news.
+
+The Python `agent/` path works differently: its live agent is instructed to use only what the `search_recent_news` tool returns, and its fallback path returns retrieved documents directly. The corpus behind both is synthetic sample data, so this layer demonstrates grounding in retrieved text, not live news coverage.
+
+The next step for the workflow is to connect a real feed (for example an RSS or news API node) before Format Message, between the trigger and Generate AI News, and to change the prompt so that Gemini summarizes only the fetched items.
