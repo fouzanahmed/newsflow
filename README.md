@@ -36,9 +36,16 @@ The live path uses `claude-sonnet-5` by default. Set the `ANTHROPIC_MODEL` envir
 python -m venv .venv
 source .venv/bin/activate  # or .venv\Scripts\activate on Windows
 pip install -r requirements-dev.txt
-cp .env.example .env  # add your own ANTHROPIC_API_KEY to try the live agent path
-uvicorn agent.app:app --reload
+cp .env.example .env  # only needed for the live agent path, see below
+uvicorn agent.app:app --reload --env-file .env
 ```
+
+The app doesn't read `.env` by itself: `--env-file .env` is what loads it (using `python-dotenv`, which `uvicorn[standard]` installs).
+
+- **Live agent path:** in `.env`, replace the `ANTHROPIC_API_KEY=your_key_here` placeholder with your own key. If you copy the file but have no key, remove that line. Any non-empty value counts as a key, so with the placeholder left in, the app tries the live path, fails, and only then falls back.
+- **Fallback path only:** you don't need `.env`. Skip the `cp` step and leave out `--env-file .env`, because uvicorn refuses to start if that file doesn't exist.
+
+With the server running, request a bulletin:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/bulletin -H "Content-Type: application/json" -d '{"topic": "LangGraph"}'
