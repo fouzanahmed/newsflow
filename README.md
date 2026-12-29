@@ -46,7 +46,7 @@ curl -X POST http://127.0.0.1:8000/bulletin -H "Content-Type: application/json" 
 
 ## API
 
-The FastAPI app (`agent/app.py`) has three endpoints.
+The FastAPI app (`agent/app.py`) has four endpoints.
 
 ### `GET /health`
 
@@ -68,6 +68,24 @@ Read-only list of every document in the local corpus (`rag/data/sample_news.json
     {"id": "...", "title": "..."}
   ]
 }
+```
+
+### `GET /articles/{article_id}`
+
+Returns one corpus document, including its full `text` (shortened here). Take the `id` from `GET /articles`. For example, `GET /articles/n1`:
+
+```json
+{
+  "id": "n1",
+  "title": "Anthropic releases Claude Agent SDK for building autonomous coding agents",
+  "text": "Anthropic published the Claude Agent SDK, giving developers the same agent harness ..."
+}
+```
+
+An unknown id gets a **404 Not Found** response, for example for `GET /articles/n999`:
+
+```json
+{"detail": "Article 'n999' not found"}
 ```
 
 ### `POST /bulletin`

@@ -75,6 +75,23 @@ def test_articles_endpoint_lists_corpus_ids_and_titles():
     assert all(set(a) == {"id", "title"} for a in articles)
 
 
+def test_article_endpoint_returns_known_article():
+    resp = client.get("/articles/n1")
+    assert resp.status_code == 200
+    expected = next(doc for doc in NewsRetriever().documents if doc["id"] == "n1")
+    assert resp.json() == {
+        "id": "n1",
+        "title": expected["title"],
+        "text": expected["text"],
+    }
+
+
+def test_article_endpoint_unknown_id_returns_404():
+    resp = client.get("/articles/does-not-exist")
+    assert resp.status_code == 404
+    assert resp.json() == {"detail": "Article 'does-not-exist' not found"}
+
+
 def test_bulletin_endpoint_fallback_path(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     resp = client.post("/bulletin", json={"topic": "MCP adoption"})
