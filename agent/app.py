@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from agent.bulletin_agent import _retriever, generate_bulletin
@@ -35,6 +35,14 @@ def articles():
             {"id": doc["id"], "title": doc["title"]} for doc in _retriever.documents
         ]
     }
+
+
+@app.get("/articles/{article_id}")
+def article(article_id: str):
+    for doc in _retriever.documents:
+        if doc["id"] == article_id:
+            return {"id": doc["id"], "title": doc["title"], "text": doc["text"]}
+    raise HTTPException(status_code=404, detail=f"Article '{article_id}' not found")
 
 
 @app.post("/bulletin")
